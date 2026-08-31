@@ -2,8 +2,17 @@ name: Refresh GitBanner
 
 on:
   schedule:
-    - cron: '0 6 * * 0'
+    # Daily, off-peak odd minute: GitHub delays or drops crons scheduled at
+    # popular times (top of the hour, especially midnight UTC). The output is
+    # byte-stable, so quiet days produce no commit — the cost of daily is zero
+    # and the headline numbers are never more than a day stale.
+    - cron: '47 2 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    # A released code change refreshes the cards immediately. The refresh
+    # commit below touches only out/, so this cannot loop.
+    paths: ['dist/**']
 
 jobs:
   refresh:
@@ -12,6 +21,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+
       - uses: ./
         with:
           github-token: ${{ secrets.GITBANNER_PAT }}
